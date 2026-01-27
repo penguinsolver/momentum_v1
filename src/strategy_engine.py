@@ -123,10 +123,11 @@ class TradingEngine:
                 # Check entry window for new orders
                 if is_in_entry_window(countdown, self._config):
                     await self._check_entry_conditions(t1, trading_client)
-                    # Check for fills on open orders
-                    await self._check_order_fills(t1, trading_client)
                 else:
                     logger.debug(f"[DEBUG] Not in window: {countdown:.1f}s")
+                
+                # Check for fills on open orders (ALWAYS)
+                await self._check_order_fills(trading_client, t1)
                 
                 # Cancel unfilled orders when entry window closes
                 if should_cancel_orders(countdown, self._config):
@@ -249,16 +250,18 @@ class TradingEngine:
         else:
             logger.error(f"[BTC] Failed to place order: {order.error_message}")
     
-    async def _check_order_fills(self, market: MarketWindow, trading_client) -> None:
+    async def _check_order_fills(self, trading_client, market: Optional[MarketWindow] = None) -> None:
         """Check if open orders have been filled."""
         for order in list(self._orders.values()):
             if order.status != OrderStatus.OPEN:
                 continue
-            if order.market_slug != market.slug:
-                continue
             
             if trading_client.is_dry_run:
-                # In dry run, check if price is favorable for simulated fill
+                # In dry run, we need the current market to simulate prices
+                if not market or order.market_slug != market.slug:
+                    continue
+                    
+                # Check if price is favorable for simulated fill
                 up_price, down_price = await trading_client.get_book_prices(
                     market.up_token_id, market.down_token_id
                 )
@@ -268,13 +271,20 @@ class TradingEngine:
                     self._trades.append(trade)
                     logger.info(f"💰 [BTC] FILLED: {order.outcome.value} @ ${order.price:.2f}")
             else:
-                # Real trading: check order status from API
+                # Real trading: check order status from API for ALL open orders
+                # regardless of whether they are for the current market
                 status = await trading_client.get_order_status(order.polymarket_order_id)
-                if status and status.get("status") == "filled":
-                    order.fill(order.size)
-                    trade = Trade.from_order(order)
-                    self._trades.append(trade)
-                    logger.info(f"💰 [BTC] FILLED: {order.outcome.value} @ ${order.price:.2f}")
+                if status:
+                    # Check for various filled states (case-insensitive)
+                    s = status.get("status", "").lower()
+                    if s in ["filled", "matched"]:
+                        order.fill(order.size)
+                        trade = Trade.from_order(order)
+                        self._trades.append(trade)
+                        logger.info(f"💰 [BTC] FILLED: {order.outcome.value} @ ${order.price:.2f}")
+                    elif s == "cancelled":
+                        order.status = OrderStatus.CANCELLED
+                        logger.info(f"❌ [BTC] Order {order.id[:8]} was cancelled on exchange")
     
     async def _cancel_unfilled_orders(self, market_slug: str) -> None:
         """Cancel all unfilled orders for a market."""
