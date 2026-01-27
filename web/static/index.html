@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polymarket BTC Trading Bot V1</title>
+    <style>
+        :root {
+            --bg-dark: #0f0f23;
+            --bg-card: #1a1a2e;
+            --bg-card-hover: #252542;
+            --text-primary: #e0e0e0;
+            --text-secondary: #8888a0;
+            --accent-green: #00ff88;
+            --accent-red: #ff4466;
+            --accent-blue: #4488ff;
+            --accent-yellow: #ffcc00;
+            --border-color: #333355;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .mode-badge {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .mode-dry-run {
+            background: var(--accent-yellow);
+            color: #000;
+        }
+
+        .mode-live {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-start {
+            background: var(--accent-green);
+            color: #000;
+        }
+
+        .btn-start:hover {
+            background: #00cc6e;
+        }
+
+        .btn-stop {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #cc3355;
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .value-positive {
+            color: var(--accent-green);
+        }
+
+        .value-negative {
+            color: var(--accent-red);
+        }
+
+        .value-neutral {
+            color: var(--accent-blue);
+        }
+
+        .market-info {
+            margin-bottom: 15px;
+        }
+
+        .market-slug {
+            font-size: 16px;
+            color: var(--accent-blue);
+            margin-bottom: 5px;
+        }
+
+        .countdown {
+            font-size: 32px;
+            font-weight: 700;
+            font-family: 'Consolas', monospace;
+        }
+
+        .countdown-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .price-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .price-value {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .price-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .undervalued {
+            color: var(--accent-green);
+        }
+
+        .status-message {
+            padding: 12px;
+            background: rgba(68, 136, 255, 0.1);
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .status-running {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent-green);
+        }
+
+        .status-stopped {
+            background: rgba(255, 68, 102, 0.1);
+            color: var(--accent-red);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .result-win {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .result-loss {
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+
+        .result-pending {
+            color: var(--accent-yellow);
+        }
+
+        .links-section {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .link-btn {
+            padding: 8px 16px;
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .link-btn:hover {
+            background: var(--accent-blue);
+            color: #fff;
+        }
+
+        .export-section {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .card-full {
+            grid-column: 1 / -1;
+        }
+
+        .threshold-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .threshold-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .threshold-fill {
+            height: 100%;
+            background: var(--accent-green);
+            transition: width 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <div>
+            <h1 class="title">🚀 Polymarket BTC Trading Bot</h1>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="modeBadge" class="mode-badge mode-dry-run">DRY RUN</span>
+            <div class="controls">
+                <button id="startBtn" class="btn-start" onclick="startBot()">▶ Start</button>
+                <button id="stopBtn" class="btn-stop" onclick="stopBot()" disabled>■ Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Status Card -->
+        <div class="card">
+            <div class="card-title">📊 Bot Status</div>
+            <div id="statusMessage" class="status-message">Connecting...</div>
+            <div id="uptimeContainer" style="text-align: center; margin-top: 10px; display: none;">
+                <span style="font-size: 12px; color: var(--text-secondary);">⏱️ Running for: </span>
+                <span id="uptimeTimer"
+                    style="font-family: 'Consolas', monospace; font-size: 16px; color: var(--accent-green);">00:00:00</span>
+            </div>
+            <div class="stat-grid" style="margin-top: 15px;">
+                <div class="stat">
+                    <div id="tradesThisHour" class="stat-value value-neutral">0</div>
+                    <div class="stat-label">Trades This Hour</div>
+                </div>
+                <div class="stat">
+                    <div id="maxTrades" class="stat-value value-neutral">10</div>
+                    <div class="stat-label">Max/Hour</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Card -->
+        <div class="card">
+            <div class="card-title">📈 BTC Market</div>
+            <div class="market-info">
+                <div id="marketSlug" class="market-slug">Loading...</div>
+                <div id="countdown" class="countdown">--:--</div>
+                <div class="countdown-label">until market active</div>
+            </div>
+            <div class="price-row">
+                <div class="price-item">
+                    <div id="upPrice" class="price-value">$--</div>
+                    <div class="price-label">UP Price</div>
+                </div>
+                <div class="price-item">
+                    <div id="downPrice" class="price-value">$--</div>
+                    <div class="price-label">DOWN Price</div>
+                </div>
+            </div>
+            <div class="threshold-indicator">
+                <span>Threshold: $<span id="threshold">0.48</span></span>
+            </div>
+        </div>
+
+        <!-- Metrics Card -->
+        <div class="card">
+            <div class="card-title">💰 Performance</div>
+            <div class="stat-grid">
+                <div class="stat">
+                    <div id="totalPnl" class="stat-value value-positive">$0.00</div>
+                    <div class="stat-label">Total P&L</div>
+                </div>
+                <div class="stat">
+                    <div id="roi" class="stat-value value-neutral">0.0%</div>
+                    <div class="stat-label">ROI</div>
+                </div>
+                <div class="stat">
+                    <div id="winRate" class="stat-value value-neutral">0%</div>
+                    <div class="stat-label">Win Rate</div>
+                </div>
+                <div class="stat">
+                    <div id="totalTrades" class="stat-value value-neutral">0</div>
+                    <div class="stat-label">Total Trades</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio Card -->
+        <div class="card">
+            <div class="card-title">🏦 Portfolio</div>
+            <div class="stat-grid">
+                <div class="stat">
+                    <div id="balance" class="stat-value value-neutral">$0.00</div>
+                    <div class="stat-label">USDC Balance</div>
+                </div>
+                <div class="stat">
+                    <div id="invested" class="stat-value value-neutral">$0.00</div>
+                    <div class="stat-label">In Positions</div>
+                </div>
+            </div>
+            <div class="links-section" style="margin-top: 15px;">
+                <a id="portfolioLink" href="#" target="_blank" class="link-btn">📊 View Portfolio</a>
+                <a id="positionsLink" href="#" target="_blank" class="link-btn">📋 View Positions</a>
+            </div>
+        </div>
+
+        <!-- Recent Trades Card -->
+        <div class="card card-full">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <div class="card-title" style="margin-bottom: 0;">📋 Recent Trades</div>
+                <div class="export-section" style="margin-top: 0;">
+                    <button class="btn-secondary" onclick="exportTrades('json')">📥 JSON</button>
+                    <button class="btn-secondary" onclick="exportTrades('csv')">📥 CSV</button>
+                    <button class="btn-secondary" onclick="exportTrades('md')">📥 MD</button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Market</th>
+                        <th>Side</th>
+                        <th>Price</th>
+                        <th>Size</th>
+                        <th>Result</th>
+                        <th>P&L</th>
+                    </tr>
+                </thead>
+                <tbody id="tradesTable">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-secondary);">No trades yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Open Orders Card -->
+        <div class="card card-full">
+            <div class="card-title">📝 Open Orders</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Market</th>
+                        <th>Side</th>
+                        <th>Price</th>
+                        <th>Size</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTable">
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-secondary);">No open orders</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Logs Export -->
+        <div class="card">
+            <div class="card-title">📄 Logs</div>
+            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">
+                Export trading logs for debugging and analysis.
+            </p>
+            <button class="btn-secondary" onclick="exportLogs()" style="width: 100%;">📥 Export Logs</button>
+        </div>
+
+        <!-- Settings Display -->
+        <div class="card">
+            <div class="card-title">⚙️ Settings</div>
+            <div style="font-size: 13px;">
+                <div
+                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+                    <span>Strategy</span>
+                    <span style="color: var(--accent-blue);">Undervalued ≤ $<span
+                            id="settingThreshold">0.48</span></span>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+                    <span>Order Size</span>
+                    <span id="settingOrderSize">5 shares</span>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
+                    <span>Max Trades/Hour</span>
+                    <span id="settingMaxTrades">10</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+                    <span>Entry Window</span>
+                    <span>20:30 - 15:30</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let reconnectInterval = null;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                if (reconnectInterval) {
+                    clearInterval(reconnectInterval);
+                    reconnectInterval = null;
+                }
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                updateDashboard(data);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                if (!reconnectInterval) {
+                    reconnectInterval = setInterval(connectWebSocket, 3000);
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        function updateDashboard(data) {
+            // Update mode badge
+            const isDryRun = data.engine?.is_dry_run ?? true;
+            const modeBadge = document.getElementById('modeBadge');
+            modeBadge.textContent = isDryRun ? 'DRY RUN' : 'LIVE';
+            modeBadge.className = isDryRun ? 'mode-badge mode-dry-run' : 'mode-badge mode-live';
+
+            // Update status
+            const isRunning = data.engine?.is_running ?? false;
+            const statusMsg = document.getElementById('statusMessage');
+            const health = data.health || {};
+
+            statusMsg.textContent = health.status_message || (isRunning ? 'Running' : 'Stopped');
+            statusMsg.className = isRunning ? 'status-message status-running' : 'status-message status-stopped';
+
+            // Update buttons
+            document.getElementById('startBtn').disabled = isRunning;
+            document.getElementById('stopBtn').disabled = !isRunning;
+
+            // Update uptime timer
+            const uptimeContainer = document.getElementById('uptimeContainer');
+            const uptimeTimer = document.getElementById('uptimeTimer');
+            if (isRunning && data.engine?.uptime_seconds !== undefined) {
+                const uptime = data.engine.uptime_seconds;
+                const hours = Math.floor(uptime / 3600);
+                const minutes = Math.floor((uptime % 3600) / 60);
+                const seconds = uptime % 60;
+                uptimeTimer.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                uptimeContainer.style.display = 'block';
+            } else {
+                uptimeContainer.style.display = 'none';
+            }
+
+            // Update trades this hour
+            document.getElementById('tradesThisHour').textContent = health.trades_this_hour ?? 0;
+            document.getElementById('maxTrades').textContent = data.engine?.config?.max_trades_per_hour ?? 10;
+
+            // Update market info
+            if (data.prices) {
+                document.getElementById('marketSlug').textContent = data.prices.market_slug || 'No market';
+
+                const countdown = data.prices.countdown ?? 0;
+                const mins = Math.floor(countdown / 60);
+                const secs = countdown % 60;
+                document.getElementById('countdown').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+                const threshold = data.engine?.config?.threshold ?? 0.48;
+                const upPrice = data.prices.up;
+                const downPrice = data.prices.down;
+
+                const upEl = document.getElementById('upPrice');
+                const downEl = document.getElementById('downPrice');
+
+                upEl.textContent = upPrice != null ? `$${upPrice.toFixed(2)}` : '$--';
+                downEl.textContent = downPrice != null ? `$${downPrice.toFixed(2)}` : '$--';
+
+                // Highlight undervalued
+                upEl.className = upPrice && upPrice <= threshold ? 'price-value undervalued' : 'price-value';
+                downEl.className = downPrice && downPrice <= threshold ? 'price-value undervalued' : 'price-value';
+
+                document.getElementById('threshold').textContent = threshold.toFixed(2);
+            } else {
+                document.getElementById('marketSlug').textContent = 'No market available';
+                document.getElementById('countdown').textContent = '--:--';
+            }
+
+            // Update metrics
+            const metrics = data.metrics || {};
+            const pnl = metrics.total_pnl ?? 0;
+            const pnlEl = document.getElementById('totalPnl');
+            pnlEl.textContent = `$${pnl.toFixed(2)}`;
+            pnlEl.className = pnl >= 0 ? 'stat-value value-positive' : 'stat-value value-negative';
+
+            const roi = metrics.roi ?? 0;
+            const roiEl = document.getElementById('roi');
+            roiEl.textContent = `${roi.toFixed(1)}%`;
+            roiEl.className = roi >= 0 ? 'stat-value value-positive' : 'stat-value value-negative';
+
+            document.getElementById('winRate').textContent = `${(metrics.win_rate ?? 0).toFixed(0)}%`;
+            document.getElementById('totalTrades').textContent = metrics.total_trades ?? 0;
+
+            // Update portfolio
+            document.getElementById('balance').textContent = `$${(data.balance ?? 0).toFixed(2)}`;
+            document.getElementById('invested').textContent = `$${(metrics.total_invested ?? 0).toFixed(2)}`;
+
+            // Update settings display
+            document.getElementById('settingThreshold').textContent = (data.engine?.config?.threshold ?? 0.48).toFixed(2);
+            document.getElementById('settingOrderSize').textContent = `${data.engine?.config?.order_size ?? 5} shares`;
+            document.getElementById('settingMaxTrades').textContent = data.engine?.config?.max_trades_per_hour ?? 10;
+
+            // Update trades table
+            const tradesTable = document.getElementById('tradesTable');
+            const trades = data.trades || [];
+
+            if (trades.length === 0) {
+                tradesTable.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">No trades yet</td></tr>';
+            } else {
+                tradesTable.innerHTML = trades.map(t => {
+                    const time = new Date(t.entry_time * 1000).toLocaleTimeString();
+                    const resultClass = t.result === 'win' ? 'result-win' : (t.result === 'loss' ? 'result-loss' : 'result-pending');
+                    const pnlStr = t.result === 'pending' ? 'Pending' : `$${t.pnl.toFixed(2)}`;
+
+                    return `
+                        <tr>
+                            <td>${time}</td>
+                            <td>${t.market_slug.split('-').slice(-1)[0]}</td>
+                            <td>${t.outcome}</td>
+                            <td>$${t.entry_price.toFixed(2)}</td>
+                            <td>${t.filled_size}</td>
+                            <td class="${resultClass}">${t.result.toUpperCase()}</td>
+                            <td class="${resultClass}">${pnlStr}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Update orders table
+            const ordersTable = document.getElementById('ordersTable');
+            const orders = (data.orders || []).filter(o => o.status === 'open');
+
+            if (orders.length === 0) {
+                ordersTable.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">No open orders</td></tr>';
+            } else {
+                ordersTable.innerHTML = orders.map(o => {
+                    const time = new Date(o.created_at * 1000).toLocaleTimeString();
+                    return `
+                        <tr>
+                            <td>${time}</td>
+                            <td>${o.market_slug.split('-').slice(-1)[0]}</td>
+                            <td>${o.outcome}</td>
+                            <td>$${o.price.toFixed(2)}</td>
+                            <td>${o.size}</td>
+                            <td>${o.status.toUpperCase()}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        async function startBot() {
+            try {
+                const response = await fetch('/api/start', { method: 'POST' });
+                const data = await response.json();
+                console.log('Start response:', data);
+            } catch (error) {
+                console.error('Failed to start bot:', error);
+            }
+        }
+
+        async function stopBot() {
+            try {
+                const response = await fetch('/api/stop', { method: 'POST' });
+                const data = await response.json();
+                console.log('Stop response:', data);
+            } catch (error) {
+                console.error('Failed to stop bot:', error);
+            }
+        }
+
+        function exportTrades(format) {
+            window.open(`/api/export/trades?format=${format}`, '_blank');
+        }
+
+        function exportLogs() {
+            window.open('/api/export/logs', '_blank');
+        }
+
+        // Load portfolio links
+        async function loadPortfolioLinks() {
+            try {
+                const response = await fetch('/api/portfolio');
+                const data = await response.json();
+
+                if (data.portfolio_url) {
+                    document.getElementById('portfolioLink').href = data.portfolio_url;
+                    document.getElementById('positionsLink').href = data.positions_url;
+                }
+            } catch (error) {
+                console.error('Failed to load portfolio links:', error);
+            }
+        }
+
+        // Initialize
+        connectWebSocket();
+        loadPortfolioLinks();
+    </script>
+</body>
+
+</html>
