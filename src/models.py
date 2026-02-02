@@ -1,8 +1,8 @@
-"""Data models for real trading bot."""
+"""Data models for real trading bot V2 - Multi-Asset."""
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Optional, Dict
 import time
 import uuid
 import json
@@ -33,13 +33,14 @@ class TradeResult(Enum):
 
 @dataclass
 class MarketWindow:
-    """A 15-minute BTC market window."""
+    """A 15-minute market window for any asset."""
     slug: str
     condition_id: str
     up_token_id: str
     down_token_id: str
     start_time: int
     end_time: int
+    asset: str = "BTC"  # Asset identifier (BTC, XRP, etc.)
     winner: Optional[Outcome] = None
     
     def countdown_to_active(self) -> int:
@@ -71,6 +72,7 @@ class MarketWindow:
             "down_token_id": self.down_token_id,
             "start_time": self.start_time,
             "end_time": self.end_time,
+            "asset": self.asset,
             "countdown_to_active": self.countdown_to_active(),
             "countdown_to_end": self.countdown_to_end(),
             "winner": self.winner.value if self.winner else None,
@@ -94,13 +96,15 @@ class RealOrder:
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
     market_start_time: int = 0
+    asset: str = "BTC"  # Asset identifier
     is_dry_run: bool = True
     error_message: Optional[str] = None
     
     @classmethod
     def create(cls, market_slug: str, condition_id: str, token_id: str,
                outcome: Outcome, price: float, size: int,
-               market_start_time: int, is_dry_run: bool = True) -> "RealOrder":
+               market_start_time: int, asset: str = "BTC",
+               is_dry_run: bool = True) -> "RealOrder":
         return cls(
             id=str(uuid.uuid4()),
             market_slug=market_slug,
@@ -110,6 +114,7 @@ class RealOrder:
             price=price,
             size=size,
             market_start_time=market_start_time,
+            asset=asset,
             is_dry_run=is_dry_run,
         )
     
@@ -143,6 +148,7 @@ class RealOrder:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "market_start_time": self.market_start_time,
+            "asset": self.asset,
             "is_dry_run": self.is_dry_run,
             "error_message": self.error_message,
         }
@@ -165,6 +171,7 @@ class Trade:
     pnl: float = 0.0
     invested: float = 0.0
     market_start_time: int = 0
+    asset: str = "BTC"  # Asset identifier
     is_dry_run: bool = True
     claimed: bool = False
     
@@ -183,6 +190,7 @@ class Trade:
             entry_time=order.updated_at,
             invested=order.filled_size * order.price,
             market_start_time=order.market_start_time,
+            asset=order.asset,
             is_dry_run=order.is_dry_run,
         )
     
@@ -214,6 +222,7 @@ class Trade:
             "pnl": round(self.pnl, 4),
             "invested": round(self.invested, 4),
             "market_start_time": self.market_start_time,
+            "asset": self.asset,
             "is_dry_run": self.is_dry_run,
             "claimed": self.claimed,
         }
@@ -228,6 +237,7 @@ class TradingMetrics:
     pending: int = 0
     total_pnl: float = 0.0
     total_invested: float = 0.0
+    total_shares: int = 0
     
     @property
     def win_rate(self) -> float:
@@ -236,9 +246,19 @@ class TradingMetrics:
         return (self.wins / completed * 100) if completed > 0 else 0.0
     
     @property
+    def avg_price(self) -> float:
+        """Average entry price (total invested / total shares)."""
+        return (self.total_invested / self.total_shares) if self.total_shares > 0 else 0.0
+    
+    @property
     def roi(self) -> float:
         """Return on investment as a percentage."""
         return (self.total_pnl / self.total_invested * 100) if self.total_invested > 0 else 0.0
+    
+    @property
+    def total_volume(self) -> float:
+        """Total trading volume (same as total_invested)."""
+        return self.total_invested
     
     def to_dict(self) -> dict:
         return {
@@ -247,9 +267,79 @@ class TradingMetrics:
             "losses": self.losses,
             "pending": self.pending,
             "win_rate": round(self.win_rate, 1),
+            "avg_price": round(self.avg_price, 3),
             "total_pnl": round(self.total_pnl, 2),
             "total_invested": round(self.total_invested, 2),
+            "total_volume": round(self.total_volume, 2),
             "roi": round(self.roi, 1),
+        }
+
+
+@dataclass
+class CombinedTradingMetrics:
+    """Combined trading metrics across all assets."""
+    per_asset: Dict[str, TradingMetrics] = field(default_factory=dict)
+    
+    @property
+    def total_trades(self) -> int:
+        return sum(m.total_trades for m in self.per_asset.values())
+    
+    @property
+    def total_wins(self) -> int:
+        return sum(m.wins for m in self.per_asset.values())
+    
+    @property
+    def total_losses(self) -> int:
+        return sum(m.losses for m in self.per_asset.values())
+    
+    @property
+    def total_pending(self) -> int:
+        return sum(m.pending for m in self.per_asset.values())
+    
+    @property
+    def total_pnl(self) -> float:
+        return sum(m.total_pnl for m in self.per_asset.values())
+    
+    @property
+    def total_invested(self) -> float:
+        return sum(m.total_invested for m in self.per_asset.values())
+    
+    @property
+    def total_shares(self) -> int:
+        return sum(m.total_shares for m in self.per_asset.values())
+    
+    @property
+    def avg_price(self) -> float:
+        return (self.total_invested / self.total_shares) if self.total_shares > 0 else 0.0
+    
+    @property
+    def total_volume(self) -> float:
+        return self.total_invested
+    
+    @property
+    def win_rate(self) -> float:
+        completed = self.total_wins + self.total_losses
+        return (self.total_wins / completed * 100) if completed > 0 else 0.0
+    
+    @property
+    def roi(self) -> float:
+        return (self.total_pnl / self.total_invested * 100) if self.total_invested > 0 else 0.0
+    
+    def to_dict(self) -> dict:
+        return {
+            "combined": {
+                "total_trades": self.total_trades,
+                "wins": self.total_wins,
+                "losses": self.total_losses,
+                "pending": self.total_pending,
+                "win_rate": round(self.win_rate, 1),
+                "avg_price": round(self.avg_price, 3),
+                "total_pnl": round(self.total_pnl, 2),
+                "total_invested": round(self.total_invested, 2),
+                "total_volume": round(self.total_volume, 2),
+                "roi": round(self.roi, 1),
+            },
+            "per_asset": {asset: m.to_dict() for asset, m in self.per_asset.items()}
         }
 
 
@@ -285,6 +375,7 @@ class HealthStatus:
     trades_this_hour: int = 0
     next_market_in: Optional[int] = None
     status_message: str = "Idle"
+    asset: str = "BTC"  # Asset this status is for
     
     def to_dict(self) -> dict:
         return {
@@ -296,4 +387,5 @@ class HealthStatus:
             "trades_this_hour": self.trades_this_hour,
             "next_market_in": self.next_market_in,
             "status_message": self.status_message,
+            "asset": self.asset,
         }

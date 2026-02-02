@@ -1,11 +1,15 @@
-"""Configuration management for real trading bot."""
+"""Configuration management for real trading bot V2 - Multi-Asset."""
 import os
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List
 
 from dotenv import load_dotenv
+
+
+# Supported assets
+SUPPORTED_ASSETS = ["BTC", "XRP"]
 
 
 @dataclass
@@ -16,8 +20,11 @@ class Config:
     private_key: str = ""
     wallet_address: str = ""
     
-    # Trading settings
-    undervalued_threshold: float = 0.48
+    # Multi-asset settings
+    enabled_assets: List[str] = field(default_factory=lambda: ["BTC", "XRP"])
+    
+    # Trading settings (shared across all assets)
+    momentum_threshold: float = 0.52
     order_size: int = 5
     
     # Entry window timing (in seconds before market start)
@@ -27,7 +34,7 @@ class Config:
     
     # Safety settings
     dry_run_mode: bool = True
-    max_trades_per_hour: int = 10
+    max_trades_per_hour: int = 10  # Per asset
     min_balance_threshold: float = 10.0
     
     # Dashboard settings
@@ -62,13 +69,24 @@ class Config:
         if env_path.exists():
             load_dotenv(env_path)
         
+        # Parse enabled assets
+        enabled_assets_str = os.getenv("ENABLED_ASSETS", "BTC,XRP")
+        enabled_assets = [a.strip().upper() for a in enabled_assets_str.split(",")]
+        # Filter to only supported assets
+        enabled_assets = [a for a in enabled_assets if a in SUPPORTED_ASSETS]
+        if not enabled_assets:
+            enabled_assets = ["BTC", "XRP"]
+        
         return cls(
             # Required credentials
             private_key=os.getenv("PRIVATE_KEY", ""),
             wallet_address=os.getenv("WALLET_ADDRESS", ""),
             
+            # Multi-asset settings
+            enabled_assets=enabled_assets,
+            
             # Trading settings
-            undervalued_threshold=float(os.getenv("UNDERVALUED_THRESHOLD", "0.48")),
+            momentum_threshold=float(os.getenv("MOMENTUM_THRESHOLD", "0.52")),
             order_size=int(os.getenv("ORDER_SIZE_SHARES", "5")),
             entry_window_start=int(os.getenv("ENTRY_WINDOW_START", "330")),
             entry_window_end=int(os.getenv("ENTRY_WINDOW_END", "30")),

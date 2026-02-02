@@ -25,12 +25,31 @@ class AutoClaimService:
     async def initialize(self, clob_client) -> None:
         """Initialize with CLOB client."""
         self._clob_client = clob_client
+        
+        # Check signature type
+        if hasattr(clob_client, 'signature_type'):
+            sig_type = clob_client.signature_type
+            if sig_type in [1, 2]:  # Proxy or Safe
+                logger.warning(f"[AUTO-CLAIM] Auto-claim DISABLED for Signature Type {sig_type} (Safe/Proxy)")
+                logger.warning("[AUTO-CLAIM] Programmatic claiming requires multi-sig and is not supported.")
+                logger.warning("[AUTO-CLAIM] Please claim winnings MANUALLY on polymarket.com")
+                self._running = False
+                return
+
+        # Legacy check (should be covered by above, but keeping for safety)
+        if not hasattr(clob_client, 'redeem'):
+             logger.warning("[AUTO-CLAIM] CLOB client doesn't support redeem method")
     
     async def start(self) -> None:
         """Start the auto-claim background loop."""
         if self._running:
             return
         
+        if self._clob_client and hasattr(self._clob_client, 'signature_type'):
+            if self._clob_client.signature_type in [1, 2]:
+                logger.warning("[AUTO-CLAIM] Service disabled for Safe/Proxy wallet. Sketchy claim skipped.")
+                return
+
         self._running = True
         self._claim_task = asyncio.create_task(self._claim_loop())
         logger.info("[AUTO-CLAIM] Service started")

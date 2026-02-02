@@ -1,7 +1,7 @@
 [project]
-name = "polymarket-real-trading-v1"
-version = "1.0.0"
-description = "Polymarket BTC Real Trading Bot - Undervalued Strategy"
+name = "polymarket-momentum-bot-v3"
+version = "3.0.0"
+description = "Polymarket Multi-Asset Real Trading Bot - BTC & XRP Momentum Strategy"
 requires-python = ">=3.10"
 dependencies = [
     "py-clob-client>=0.18.0",

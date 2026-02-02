@@ -1,18 +1,23 @@
-"""Market tracker for BTC 15-minute markets only."""
+"""Market tracker for multi-asset 15-minute markets (BTC, XRP)."""
 import httpx
 import asyncio
 import time
 import logging
 import json
-from typing import Optional, List
+from typing import Optional, List, Dict
 
-from .config import get_config
+from .config import get_config, SUPPORTED_ASSETS
 from .models import MarketWindow, Outcome
 
 logger = logging.getLogger(__name__)
 
 BUCKET_SIZE_SECONDS = 900  # 15 minutes
-BTC_SLUG_PATTERN = "btc-updown-15m-{timestamp}"
+
+# Slug patterns for each asset
+ASSET_SLUG_PATTERNS = {
+    "BTC": "btc-updown-15m-{timestamp}",
+    "XRP": "xrp-updown-15m-{timestamp}",
+}
 
 
 def get_bucket_start(now_epoch: int) -> int:
@@ -20,43 +25,49 @@ def get_bucket_start(now_epoch: int) -> int:
     return (now_epoch // BUCKET_SIZE_SECONDS) * BUCKET_SIZE_SECONDS
 
 
-def generate_slug(bucket_start: int) -> str:
-    """Generate the market slug for a given bucket start time."""
-    return BTC_SLUG_PATTERN.format(timestamp=bucket_start)
+def generate_slug(asset: str, bucket_start: int) -> str:
+    """Generate the market slug for a given asset and bucket start time."""
+    pattern = ASSET_SLUG_PATTERNS.get(asset, ASSET_SLUG_PATTERNS["BTC"])
+    return pattern.format(timestamp=bucket_start)
 
 
-def get_expanded_slugs(now_epoch: int, back: int = 2, forward: int = 6) -> List[str]:
+def get_expanded_slugs(asset: str, now_epoch: int, back: int = 2, forward: int = 6) -> List[str]:
     """Get all slug candidates for expanded bucket range."""
     bucket_start = get_bucket_start(now_epoch)
     slugs = []
     for k in range(-back, forward + 1):
         bucket = bucket_start + BUCKET_SIZE_SECONDS * k
-        slugs.append(generate_slug(bucket))
+        slugs.append(generate_slug(asset, bucket))
     return slugs
 
 
-class MarketTracker:
-    """Tracks Polymarket BTC 15-minute markets."""
+class AssetMarketTracker:
+    """Tracks Polymarket 15-minute markets for a single asset."""
     
-    def __init__(self):
+    def __init__(self, asset: str, client: httpx.AsyncClient):
+        self._asset = asset
         self._config = get_config()
-        self._client = httpx.AsyncClient(timeout=15.0)
+        self._client = client
         self._markets: List[MarketWindow] = []
         self._last_refresh: float = 0
         self._refresh_interval: float = 30.0
         self._last_health_check: float = 0
         self._no_market_since: Optional[float] = None
     
+    @property
+    def asset(self) -> str:
+        return self._asset
+    
     async def refresh(self) -> None:
-        """Refresh market data for BTC."""
+        """Refresh market data for this asset."""
         now = time.time()
         if now - self._last_refresh < self._refresh_interval:
             return
         
         now_int = int(now)
-        slugs = get_expanded_slugs(now_int, back=2, forward=6)
+        slugs = get_expanded_slugs(self._asset, now_int, back=2, forward=6)
         
-        logger.debug(f"[BTC] Checking {len(slugs)} market slugs...")
+        logger.debug(f"[{self._asset}] Checking {len(slugs)} market slugs...")
         
         markets = []
         for slug in slugs:
@@ -70,7 +81,7 @@ class MarketTracker:
         
         if markets:
             self._no_market_since = None
-            logger.info(f"[BTC] Refreshed: {len(markets)} markets found")
+            logger.info(f"[{self._asset}] Refreshed: {len(markets)} markets found")
         else:
             if self._no_market_since is None:
                 self._no_market_since = now
@@ -81,7 +92,7 @@ class MarketTracker:
         now = time.time()
         if now - self._last_health_check >= self._config.health_check_interval:
             wait_time = int(now - self._no_market_since) if self._no_market_since else 0
-            logger.info(f"[HEALTH] No BTC markets available. Waiting in standby. (waited {wait_time}s)")
+            logger.info(f"[HEALTH] No {self._asset} markets available. Waiting in standby. (waited {wait_time}s)")
             self._last_health_check = now
     
     async def _fetch_market_by_slug(self, slug: str) -> Optional[MarketWindow]:
@@ -183,6 +194,7 @@ class MarketTracker:
                 down_token_id=down_token_id,
                 start_time=start_time,
                 end_time=end_time,
+                asset=self._asset,
                 winner=winner
             )
         except Exception as e:
@@ -240,18 +252,74 @@ class MarketTracker:
         return None
     
     def get_status(self) -> dict:
-        """Get current market tracker status."""
+        """Get current market tracker status for this asset."""
         active = self.get_active_market()
         t1 = self.get_t1_market()
         t2 = self.get_t2_market()
         
         return {
+            "asset": self._asset,
             "active_market": active.to_dict() if active else None,
             "t1_market": t1.to_dict() if t1 else None,
             "t2_market": t2.to_dict() if t2 else None,
             "total_markets": len(self._markets),
             "last_refresh": self._last_refresh,
             "no_market_since": self._no_market_since,
+        }
+
+
+class MultiAssetMarketTracker:
+    """Manages market trackers for multiple assets."""
+    
+    def __init__(self):
+        self._config = get_config()
+        self._client = httpx.AsyncClient(timeout=15.0)
+        self._trackers: Dict[str, AssetMarketTracker] = {}
+        
+        # Initialize trackers for enabled assets
+        for asset in self._config.enabled_assets:
+            self._trackers[asset] = AssetMarketTracker(asset, self._client)
+    
+    def get_tracker(self, asset: str) -> Optional[AssetMarketTracker]:
+        """Get tracker for a specific asset."""
+        return self._trackers.get(asset)
+    
+    def get_all_trackers(self) -> Dict[str, AssetMarketTracker]:
+        """Get all asset trackers."""
+        return self._trackers
+    
+    async def refresh(self, asset: Optional[str] = None) -> None:
+        """Refresh market data for one or all assets."""
+        if asset:
+            tracker = self._trackers.get(asset)
+            if tracker:
+                await tracker.refresh()
+        else:
+            # Refresh all assets
+            for tracker in self._trackers.values():
+                await tracker.refresh()
+    
+    async def refresh_all(self) -> None:
+        """Refresh all asset trackers."""
+        await self.refresh()
+    
+    def get_t1_market(self, asset: str) -> Optional[MarketWindow]:
+        """Get t+1 market for a specific asset."""
+        tracker = self._trackers.get(asset)
+        return tracker.get_t1_market() if tracker else None
+    
+    async def fetch_market_resolution(self, asset: str, slug: str) -> Optional[Outcome]:
+        """Fetch resolution for a specific market."""
+        tracker = self._trackers.get(asset)
+        if tracker:
+            return await tracker.fetch_market_resolution(slug)
+        return None
+    
+    def get_status(self) -> dict:
+        """Get status for all assets."""
+        return {
+            asset: tracker.get_status() 
+            for asset, tracker in self._trackers.items()
         }
     
     async def close(self):
@@ -260,12 +328,12 @@ class MarketTracker:
 
 
 # Global instance
-_tracker: Optional[MarketTracker] = None
+_tracker: Optional[MultiAssetMarketTracker] = None
 
 
-def get_market_tracker() -> MarketTracker:
-    """Get the global market tracker."""
+def get_market_tracker() -> MultiAssetMarketTracker:
+    """Get the global multi-asset market tracker."""
     global _tracker
     if _tracker is None:
-        _tracker = MarketTracker()
+        _tracker = MultiAssetMarketTracker()
     return _tracker

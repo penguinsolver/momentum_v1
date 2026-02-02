@@ -4,19 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Polymarket BTC Trading Bot V1</title>
+    <title>Polymarket Multi-Asset Trading Bot V2.0</title>
     <style>
         :root {
-            --bg-dark: #0f0f23;
-            --bg-card: #1a1a2e;
-            --bg-card-hover: #252542;
-            --text-primary: #e0e0e0;
-            --text-secondary: #8888a0;
+            --bg-dark: #0a0a1a;
+            --bg-card: #12122a;
+            --bg-card-hover: #1a1a3a;
+            --text-primary: #e8e8f0;
+            --text-secondary: #8080a0;
             --accent-green: #00ff88;
             --accent-red: #ff4466;
             --accent-blue: #4488ff;
             --accent-yellow: #ffcc00;
-            --border-color: #333355;
+            --accent-orange: #ff9933;
+            --accent-purple: #aa66ff;
+            --border-color: #2a2a4a;
+            --gradient-btc: linear-gradient(135deg, #ff9933 0%, #ffcc00 100%);
+            --gradient-xrp: linear-gradient(135deg, #4488ff 0%, #aa66ff 100%);
         }
 
         * {
@@ -26,76 +30,106 @@
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
             background: var(--bg-dark);
             color: var(--text-primary);
             min-height: 100vh;
-            padding: 20px;
+            padding: 24px;
         }
 
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
             padding-bottom: 20px;
             border-bottom: 1px solid var(--border-color);
         }
 
         .title {
-            font-size: 24px;
-            font-weight: 600;
+            font-size: 26px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #aaa 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
         }
 
         .mode-badge {
-            padding: 6px 16px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
+            padding: 8px 20px;
+            border-radius: 24px;
+            font-size: 11px;
+            font-weight: 700;
             text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
         .mode-dry-run {
-            background: var(--accent-yellow);
+            background: linear-gradient(135deg, #ffcc00 0%, #ff9933 100%);
             color: #000;
         }
 
         .mode-live {
-            background: var(--accent-red);
+            background: linear-gradient(135deg, #ff4466 0%, #ff0044 100%);
             color: #fff;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
         }
 
         .controls {
             display: flex;
-            gap: 10px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         button {
-            padding: 10px 24px;
+            padding: 10px 20px;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
             font-weight: 600;
-            font-size: 14px;
+            font-size: 13px;
             transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
-        .btn-start {
-            background: var(--accent-green);
+        .btn-start-all {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);
             color: #000;
         }
 
-        .btn-start:hover {
-            background: #00cc6e;
-        }
-
-        .btn-stop {
-            background: var(--accent-red);
+        .btn-stop-all {
+            background: linear-gradient(135deg, #ff4466 0%, #cc3355 100%);
             color: #fff;
         }
 
-        .btn-stop:hover {
-            background: #cc3355;
+        .btn-btc {
+            background: var(--gradient-btc);
+            color: #000;
+        }
+
+        .btn-xrp {
+            background: var(--gradient-xrp);
+            color: #fff;
         }
 
         .btn-secondary {
@@ -104,50 +138,91 @@
             border: 1px solid var(--border-color);
         }
 
-        .btn-secondary:hover {
-            background: var(--bg-card-hover);
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .dashboard {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(12, 1fr);
             gap: 20px;
         }
 
         .card {
             background: var(--bg-card);
-            border-radius: 12px;
+            border-radius: 16px;
             padding: 20px;
             border: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: #3a3a5a;
         }
 
         .card-title {
-            font-size: 14px;
+            font-size: 13px;
             color: var(--text-secondary);
-            margin-bottom: 15px;
+            margin-bottom: 16px;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
+            font-weight: 600;
         }
 
-        .stat-grid {
+        /* Grid spans */
+        .span-3 {
+            grid-column: span 3;
+        }
+
+        .span-4 {
+            grid-column: span 4;
+        }
+
+        .span-6 {
+            grid-column: span 6;
+        }
+
+        .span-12 {
+            grid-column: span 12;
+        }
+
+        /* Combined Metrics Card */
+        .combined-metrics {
+            grid-column: span 12;
+            background: linear-gradient(135deg, #1a1a3a 0%, #12122a 100%);
+        }
+
+        .metrics-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
         }
 
-        .stat {
+        .metric {
             text-align: center;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
         }
 
-        .stat-value {
-            font-size: 28px;
+        .metric-value {
+            font-size: 32px;
             font-weight: 700;
         }
 
-        .stat-label {
-            font-size: 12px;
+        .metric-label {
+            font-size: 11px;
             color: var(--text-secondary);
-            margin-top: 4px;
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
         .value-positive {
@@ -162,92 +237,207 @@
             color: var(--accent-blue);
         }
 
+        .value-volume {
+            color: var(--accent-purple);
+        }
+
+        /* Asset Cards */
+        .asset-card {
+            grid-column: span 6;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .asset-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .asset-card.btc::before {
+            background: var(--gradient-btc);
+        }
+
+        .asset-card.xrp::before {
+            background: var(--gradient-xrp);
+        }
+
+        .asset-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .asset-name {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .asset-name.btc {
+            color: var(--accent-orange);
+        }
+
+        .asset-name.xrp {
+            color: var(--accent-blue);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        .status-dot.running {
+            background: var(--accent-green);
+        }
+
+        .status-dot.stopped {
+            background: var(--accent-red);
+            animation: none;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
         .market-info {
-            margin-bottom: 15px;
+            margin-bottom: 16px;
         }
 
         .market-slug {
-            font-size: 16px;
-            color: var(--accent-blue);
-            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-family: 'Consolas', monospace;
         }
 
         .countdown {
-            font-size: 32px;
+            font-size: 36px;
             font-weight: 700;
             font-family: 'Consolas', monospace;
         }
 
         .countdown-label {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--text-secondary);
+            text-transform: uppercase;
         }
 
         .price-row {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 15px;
-            padding-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 16px 0;
+            padding: 16px 0;
             border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
         }
 
         .price-item {
             text-align: center;
-            flex: 1;
         }
 
         .price-value {
-            font-size: 24px;
+            font-size: 28px;
             font-weight: 600;
         }
 
         .price-label {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--text-secondary);
+            text-transform: uppercase;
         }
 
         .undervalued {
-            color: var(--accent-green);
+            color: var(--accent-green) !important;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
         }
 
-        .status-message {
-            padding: 12px;
-            background: rgba(68, 136, 255, 0.1);
-            border-radius: 8px;
-            font-size: 14px;
+        .momentum {
+            color: var(--accent-green) !important;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .asset-metrics {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+
+        .asset-metric {
             text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
         }
 
-        .status-running {
-            background: rgba(0, 255, 136, 0.1);
-            color: var(--accent-green);
+        .asset-metric-value {
+            font-size: 18px;
+            font-weight: 600;
         }
 
-        .status-stopped {
-            background: rgba(255, 68, 102, 0.1);
-            color: var(--accent-red);
+        .asset-metric-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Trade Tables */
+        .trades-section {
+            grid-column: span 6;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .table-controls {
+            display: flex;
+            gap: 8px;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 13px;
+            font-size: 12px;
         }
 
         th {
             text-align: left;
-            padding: 10px 8px;
+            padding: 12px 10px;
             color: var(--text-secondary);
             font-weight: 500;
             border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
         }
 
         td {
-            padding: 10px 8px;
+            padding: 12px 10px;
             border-bottom: 1px solid var(--border-color);
         }
 
-        tr:hover {
+        tr:hover td {
             background: var(--bg-card-hover);
         }
 
@@ -265,20 +455,58 @@
             color: var(--accent-yellow);
         }
 
-        .links-section {
+        .show-more-btn {
+            width: 100%;
+            margin-top: 12px;
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            color: var(--text-secondary);
+            padding: 10px;
+            font-size: 12px;
+        }
+
+        .show-more-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            transform: none;
+        }
+
+        /* Portfolio & Settings */
+        .info-card {
+            grid-column: span 4;
+        }
+
+        .info-row {
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+        }
+
+        .info-value {
+            font-weight: 500;
         }
 
         .link-btn {
-            padding: 8px 16px;
+            display: inline-block;
+            padding: 8px 14px;
             background: var(--bg-card-hover);
             border: 1px solid var(--border-color);
-            border-radius: 6px;
+            border-radius: 8px;
             color: var(--accent-blue);
             text-decoration: none;
-            font-size: 13px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-top: 12px;
             transition: all 0.2s;
         }
 
@@ -287,48 +515,67 @@
             color: #fff;
         }
 
-        .export-section {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .card-full {
-            grid-column: 1 / -1;
-        }
-
-        .threshold-indicator {
-            display: flex;
+        .stopwatch {
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: none;
             align-items: center;
             gap: 8px;
-            margin-top: 10px;
-            font-size: 13px;
+            border: 1px solid var(--border-color);
         }
 
-        .threshold-bar {
-            flex: 1;
-            height: 8px;
-            background: var(--border-color);
-            border-radius: 4px;
-            overflow: hidden;
+        .stopwatch.visible {
+            display: flex;
         }
 
-        .threshold-fill {
-            height: 100%;
-            background: var(--accent-green);
-            transition: width 0.3s;
+        .stopwatch-icon {
+            font-size: 16px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .span-6 {
+                grid-column: span 12;
+            }
+
+            .span-4 {
+                grid-column: span 6;
+            }
+
+            .span-3 {
+                grid-column: span 6;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
         }
 
         @media (max-width: 768px) {
             .header {
                 flex-direction: column;
-                gap: 15px;
-                text-align: center;
+                gap: 16px;
             }
 
             .controls {
-                flex-wrap: wrap;
                 justify-content: center;
+            }
+
+            .span-4,
+            .span-3 {
+                grid-column: span 12;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .asset-metrics {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
     </style>
@@ -336,120 +583,163 @@
 
 <body>
     <div class="header">
-        <div>
-            <h1 class="title">🚀 Polymarket BTC Trading Bot</h1>
-        </div>
-        <div style="display: flex; align-items: center; gap: 15px;">
+        <h1 class="title">🚀 Polymarket Momentum Bot V3.0</h1>
+        <div class="header-right">
+            <div id="stopwatch" class="stopwatch">
+                <span class="stopwatch-icon">⏱️</span>
+                <span id="uptimeDisplay">00:00:00</span>
+            </div>
             <span id="modeBadge" class="mode-badge mode-dry-run">DRY RUN</span>
             <div class="controls">
-                <button id="startBtn" class="btn-start" onclick="startBot()">▶ Start</button>
-                <button id="stopBtn" class="btn-stop" onclick="stopBot()" disabled>■ Stop</button>
+                <button id="startAllBtn" class="btn-start-all" onclick="startAll()">▶ Start All</button>
+                <button id="stopAllBtn" class="btn-stop-all" onclick="stopAll()" disabled>■ Stop All</button>
+                <button id="startBtcBtn" class="btn-btc" onclick="startAsset('BTC')">▶ BTC</button>
+                <button id="startXrpBtn" class="btn-xrp" onclick="startAsset('XRP')">▶ XRP</button>
             </div>
         </div>
     </div>
 
     <div class="dashboard">
-        <!-- Status Card -->
-        <div class="card">
-            <div class="card-title">📊 Bot Status</div>
-            <div id="statusMessage" class="status-message">Connecting...</div>
-            <div id="uptimeContainer" style="text-align: center; margin-top: 10px; display: none;">
-                <span style="font-size: 12px; color: var(--text-secondary);">⏱️ Running for: </span>
-                <span id="uptimeTimer"
-                    style="font-family: 'Consolas', monospace; font-size: 16px; color: var(--accent-green);">00:00:00</span>
-            </div>
-            <div class="stat-grid" style="margin-top: 15px;">
-                <div class="stat">
-                    <div id="tradesThisHour" class="stat-value value-neutral">0</div>
-                    <div class="stat-label">Trades This Hour</div>
+        <!-- Combined Metrics -->
+        <div class="card combined-metrics">
+            <div class="card-title">📊 Combined Performance</div>
+            <div class="metrics-grid">
+                <div class="metric">
+                    <div id="totalPnl" class="metric-value value-positive">$0.00</div>
+                    <div class="metric-label">Total P&L</div>
                 </div>
-                <div class="stat">
-                    <div id="maxTrades" class="stat-value value-neutral">10</div>
-                    <div class="stat-label">Max/Hour</div>
+                <div class="metric">
+                    <div id="totalRoi" class="metric-value value-neutral">0.0%</div>
+                    <div class="metric-label">ROI</div>
+                </div>
+                <div class="metric">
+                    <div id="totalWinRate" class="metric-value value-neutral">0%</div>
+                    <div class="metric-label">Win Rate</div>
+                </div>
+                <div class="metric">
+                    <div id="totalTrades" class="metric-value value-neutral">0</div>
+                    <div class="metric-label">Total Trades</div>
+                </div>
+                <div class="metric">
+                    <div id="totalVolume" class="metric-value value-volume">$0.00</div>
+                    <div class="metric-label">Trading Volume</div>
                 </div>
             </div>
         </div>
 
-        <!-- Market Card -->
-        <div class="card">
-            <div class="card-title">📈 BTC Market</div>
+        <!-- BTC Card -->
+        <div class="card asset-card btc span-6">
+            <div class="asset-header">
+                <div class="asset-name btc">
+                    <span id="btcStatusDot" class="status-dot stopped"></span>
+                    ₿ Bitcoin (BTC)
+                </div>
+                <div>
+                    <button class="btn-secondary" onclick="toggleAsset('BTC')" id="btcToggleBtn">▶ Start</button>
+                </div>
+            </div>
             <div class="market-info">
-                <div id="marketSlug" class="market-slug">Loading...</div>
-                <div id="countdown" class="countdown">--:--</div>
+                <div id="btcMarketSlug" class="market-slug">Loading...</div>
+                <div id="btcCountdown" class="countdown">--:--</div>
                 <div class="countdown-label">until market active</div>
             </div>
             <div class="price-row">
                 <div class="price-item">
-                    <div id="upPrice" class="price-value">$--</div>
+                    <div id="btcUpPrice" class="price-value">$--</div>
                     <div class="price-label">UP Price</div>
                 </div>
                 <div class="price-item">
-                    <div id="downPrice" class="price-value">$--</div>
+                    <div id="btcDownPrice" class="price-value">$--</div>
                     <div class="price-label">DOWN Price</div>
                 </div>
             </div>
-            <div class="threshold-indicator">
-                <span>Threshold: $<span id="threshold">0.48</span></span>
-            </div>
-        </div>
-
-        <!-- Metrics Card -->
-        <div class="card">
-            <div class="card-title">💰 Performance</div>
-            <div class="stat-grid">
-                <div class="stat">
-                    <div id="totalPnl" class="stat-value value-positive">$0.00</div>
-                    <div class="stat-label">Total P&L</div>
+            <div class="asset-metrics">
+                <div class="asset-metric">
+                    <div id="btcPnl" class="asset-metric-value value-positive">$0.00</div>
+                    <div class="asset-metric-label">P&L</div>
                 </div>
-                <div class="stat">
-                    <div id="roi" class="stat-value value-neutral">0.0%</div>
-                    <div class="stat-label">ROI</div>
+                <div class="asset-metric">
+                    <div id="btcWinRate" class="asset-metric-value">0%</div>
+                    <div class="asset-metric-label">Win Rate</div>
                 </div>
-                <div class="stat">
-                    <div id="winRate" class="stat-value value-neutral">0%</div>
-                    <div class="stat-label">Win Rate</div>
+                <div class="asset-metric">
+                    <div id="btcAvgPrice" class="asset-metric-value">$0.000</div>
+                    <div class="asset-metric-label">Avg Price</div>
                 </div>
-                <div class="stat">
-                    <div id="totalTrades" class="stat-value value-neutral">0</div>
-                    <div class="stat-label">Total Trades</div>
+                <div class="asset-metric">
+                    <div id="btcTrades" class="asset-metric-value">0</div>
+                    <div class="asset-metric-label">Trades</div>
+                </div>
+                <div class="asset-metric">
+                    <div id="btcVolume" class="asset-metric-value value-volume">$0</div>
+                    <div class="asset-metric-label">Volume</div>
                 </div>
             </div>
         </div>
 
-        <!-- Portfolio Card -->
-        <div class="card">
-            <div class="card-title">🏦 Portfolio</div>
-            <div class="stat-grid">
-                <div class="stat">
-                    <div id="balance" class="stat-value value-neutral">$0.00</div>
-                    <div class="stat-label">USDC Balance</div>
+        <!-- XRP Card -->
+        <div class="card asset-card xrp span-6">
+            <div class="asset-header">
+                <div class="asset-name xrp">
+                    <span id="xrpStatusDot" class="status-dot stopped"></span>
+                    ✕ Ripple (XRP)
                 </div>
-                <div class="stat">
-                    <div id="invested" class="stat-value value-neutral">$0.00</div>
-                    <div class="stat-label">In Positions</div>
+                <div>
+                    <button class="btn-secondary" onclick="toggleAsset('XRP')" id="xrpToggleBtn">▶ Start</button>
                 </div>
             </div>
-            <div class="links-section" style="margin-top: 15px;">
-                <a id="portfolioLink" href="#" target="_blank" class="link-btn">📊 View Portfolio</a>
-                <a id="positionsLink" href="#" target="_blank" class="link-btn">📋 View Positions</a>
+            <div class="market-info">
+                <div id="xrpMarketSlug" class="market-slug">Loading...</div>
+                <div id="xrpCountdown" class="countdown">--:--</div>
+                <div class="countdown-label">until market active</div>
+            </div>
+            <div class="price-row">
+                <div class="price-item">
+                    <div id="xrpUpPrice" class="price-value">$--</div>
+                    <div class="price-label">UP Price</div>
+                </div>
+                <div class="price-item">
+                    <div id="xrpDownPrice" class="price-value">$--</div>
+                    <div class="price-label">DOWN Price</div>
+                </div>
+            </div>
+            <div class="asset-metrics">
+                <div class="asset-metric">
+                    <div id="xrpPnl" class="asset-metric-value value-positive">$0.00</div>
+                    <div class="asset-metric-label">P&L</div>
+                </div>
+                <div class="asset-metric">
+                    <div id="xrpWinRate" class="asset-metric-value">0%</div>
+                    <div class="asset-metric-label">Win Rate</div>
+                </div>
+                <div class="asset-metric">
+                    <div id="xrpAvgPrice" class="asset-metric-value">$0.000</div>
+                    <div class="asset-metric-label">Avg Price</div>
+                </div>
+                <div class="asset-metric">
+                    <div id="xrpTrades" class="asset-metric-value">0</div>
+                    <div class="asset-metric-label">Trades</div>
+                </div>
+                <div class="asset-metric">
+                    <div id="xrpVolume" class="asset-metric-value value-volume">$0</div>
+                    <div class="asset-metric-label">Volume</div>
+                </div>
             </div>
         </div>
 
-        <!-- Recent Trades Card -->
-        <div class="card card-full">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                <div class="card-title" style="margin-bottom: 0;">📋 Recent Trades</div>
-                <div class="export-section" style="margin-top: 0;">
-                    <button class="btn-secondary" onclick="exportTrades('json')">📥 JSON</button>
-                    <button class="btn-secondary" onclick="exportTrades('csv')">📥 CSV</button>
-                    <button class="btn-secondary" onclick="exportTrades('md')">📥 MD</button>
+        <!-- BTC Trades -->
+        <div class="card trades-section span-6">
+            <div class="table-header">
+                <div class="card-title" style="margin-bottom:0;">₿ BTC Trades</div>
+                <div class="table-controls">
+                    <button class="btn-secondary" onclick="exportTrades('BTC', 'json')">📥 JSON</button>
+                    <button class="btn-secondary" onclick="exportTrades('BTC', 'csv')">📥 CSV</button>
                 </div>
             </div>
             <table>
                 <thead>
                     <tr>
                         <th>Time</th>
-                        <th>Market</th>
                         <th>Side</th>
                         <th>Price</th>
                         <th>Size</th>
@@ -457,76 +747,105 @@
                         <th>P&L</th>
                     </tr>
                 </thead>
-                <tbody id="tradesTable">
+                <tbody id="btcTradesTable">
                     <tr>
-                        <td colspan="7" style="text-align: center; color: var(--text-secondary);">No trades yet</td>
+                        <td colspan="6" style="text-align:center;color:var(--text-secondary);">No trades yet</td>
                     </tr>
                 </tbody>
             </table>
+            <button class="show-more-btn" id="btcShowMoreBtn" onclick="toggleShowAll('BTC')" style="display:none;">Show
+                All Trades</button>
         </div>
 
-        <!-- Open Orders Card -->
-        <div class="card card-full">
-            <div class="card-title">📝 Open Orders</div>
+        <!-- XRP Trades -->
+        <div class="card trades-section span-6">
+            <div class="table-header">
+                <div class="card-title" style="margin-bottom:0;">✕ XRP Trades</div>
+                <div class="table-controls">
+                    <button class="btn-secondary" onclick="exportTrades('XRP', 'json')">📥 JSON</button>
+                    <button class="btn-secondary" onclick="exportTrades('XRP', 'csv')">📥 CSV</button>
+                </div>
+            </div>
             <table>
                 <thead>
                     <tr>
                         <th>Time</th>
-                        <th>Market</th>
                         <th>Side</th>
                         <th>Price</th>
                         <th>Size</th>
-                        <th>Status</th>
+                        <th>Result</th>
+                        <th>P&L</th>
                     </tr>
                 </thead>
-                <tbody id="ordersTable">
+                <tbody id="xrpTradesTable">
                     <tr>
-                        <td colspan="6" style="text-align: center; color: var(--text-secondary);">No open orders</td>
+                        <td colspan="6" style="text-align:center;color:var(--text-secondary);">No trades yet</td>
                     </tr>
                 </tbody>
             </table>
+            <button class="show-more-btn" id="xrpShowMoreBtn" onclick="toggleShowAll('XRP')" style="display:none;">Show
+                All Trades</button>
         </div>
 
-        <!-- Logs Export -->
-        <div class="card">
-            <div class="card-title">📄 Logs</div>
-            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;">
-                Export trading logs for debugging and analysis.
-            </p>
-            <button class="btn-secondary" onclick="exportLogs()" style="width: 100%;">📥 Export Logs</button>
-        </div>
-
-        <!-- Settings Display -->
-        <div class="card">
-            <div class="card-title">⚙️ Settings</div>
-            <div style="font-size: 13px;">
-                <div
-                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                    <span>Strategy</span>
-                    <span style="color: var(--accent-blue);">Undervalued ≤ $<span
-                            id="settingThreshold">0.48</span></span>
-                </div>
-                <div
-                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                    <span>Order Size</span>
-                    <span id="settingOrderSize">5 shares</span>
-                </div>
-                <div
-                    style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                    <span>Max Trades/Hour</span>
-                    <span id="settingMaxTrades">10</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; padding: 8px 0;">
-                    <span>Entry Window</span>
-                    <span>20:30 - 15:30</span>
-                </div>
+        <!-- Portfolio -->
+        <div class="card info-card span-4">
+            <div class="card-title">🏦 Portfolio</div>
+            <div class="info-row">
+                <span class="info-label">USDC Balance</span>
+                <span id="balance" class="info-value">$0.00</span>
             </div>
+            <div class="info-row">
+                <span class="info-label">In Positions</span>
+                <span id="invested" class="info-value">$0.00</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Total Value</span>
+                <span id="totalValue" class="info-value">$0.00</span>
+            </div>
+            <a id="portfolioLink" href="#" target="_blank" class="link-btn">📊 View Portfolio</a>
+        </div>
+
+        <!-- Settings -->
+        <div class="card info-card span-4">
+            <div class="card-title">⚙️ Settings</div>
+            <div class="info-row">
+                <span class="info-label">Strategy</span>
+                <span class="info-value" style="color:var(--accent-blue);">Momentum ≥ $<span
+                        id="settingThreshold">0.52</span></span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Order Size</span>
+                <span id="settingOrderSize" class="info-value">5 shares</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Max Trades/Hour</span>
+                <span id="settingMaxTrades" class="info-value">10 per asset</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Entry Window</span>
+                <span class="info-value">5:30 - 0:30</span>
+            </div>
+        </div>
+
+        <!-- Logs -->
+        <div class="card info-card span-4">
+            <div class="card-title">📄 Export & Logs</div>
+            <p style="color:var(--text-secondary);font-size:12px;margin-bottom:12px;">
+                Export all trading data or download logs.
+            </p>
+            <button class="btn-secondary" onclick="exportTrades(null, 'json')" style="width:100%;margin-bottom:8px;">📥
+                Export All Trades (JSON)</button>
+            <button class="btn-secondary" onclick="exportTrades(null, 'md')" style="width:100%;margin-bottom:8px;">📥
+                Export Report (MD)</button>
+            <button class="btn-secondary" onclick="exportLogs()" style="width:100%;">📥 Download Logs</button>
         </div>
     </div>
 
     <script>
         let ws = null;
         let reconnectInterval = null;
+        let showAllTrades = { BTC: false, XRP: false };
+        let assetStates = { BTC: false, XRP: false };
 
         function connectWebSocket() {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -552,187 +871,234 @@
                 }
             };
 
-            ws.onerror = (error) => {
-                console.error('WebSocket error:', error);
-            };
+            ws.onerror = (error) => console.error('WebSocket error:', error);
+        }
+
+        function formatUptime(seconds) {
+            if (!seconds || seconds < 0) return '00:00';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+
+            if (h > 0) {
+                return `${h}h ${m}m ${s}s`;
+            } else if (m > 0) {
+                return `${m}m ${s}s`;
+            } else {
+                return `${s}s`;
+            }
         }
 
         function updateDashboard(data) {
-            // Update mode badge
-            const isDryRun = data.engine?.is_dry_run ?? true;
+            // Mode badge
+            const isDryRun = data.is_dry_run ?? true;
             const modeBadge = document.getElementById('modeBadge');
-            modeBadge.textContent = isDryRun ? 'DRY RUN' : 'LIVE';
+            modeBadge.textContent = isDryRun ? 'DRY RUN' : 'LIVE TRADING';
             modeBadge.className = isDryRun ? 'mode-badge mode-dry-run' : 'mode-badge mode-live';
 
-            // Update status
-            const isRunning = data.engine?.is_running ?? false;
-            const statusMsg = document.getElementById('statusMessage');
-            const health = data.health || {};
+            // Uptime Stopwatch
+            const anyRunning = data.is_running || false;
+            const stopwatch = document.getElementById('stopwatch');
+            const uptimeDisplay = document.getElementById('uptimeDisplay');
+            const uptime = data.combined?.uptime_seconds || 0;
 
-            statusMsg.textContent = health.status_message || (isRunning ? 'Running' : 'Stopped');
-            statusMsg.className = isRunning ? 'status-message status-running' : 'status-message status-stopped';
-
-            // Update buttons
-            document.getElementById('startBtn').disabled = isRunning;
-            document.getElementById('stopBtn').disabled = !isRunning;
-
-            // Update uptime timer
-            const uptimeContainer = document.getElementById('uptimeContainer');
-            const uptimeTimer = document.getElementById('uptimeTimer');
-            if (isRunning && data.engine?.uptime_seconds !== undefined) {
-                const uptime = data.engine.uptime_seconds;
-                const hours = Math.floor(uptime / 3600);
-                const minutes = Math.floor((uptime % 3600) / 60);
-                const seconds = uptime % 60;
-                uptimeTimer.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-                uptimeContainer.style.display = 'block';
+            if (anyRunning) {
+                stopwatch.classList.add('visible');
+                uptimeDisplay.textContent = formatUptime(uptime);
             } else {
-                uptimeContainer.style.display = 'none';
+                stopwatch.classList.remove('visible');
             }
 
-            // Update trades this hour
-            document.getElementById('tradesThisHour').textContent = health.trades_this_hour ?? 0;
-            document.getElementById('maxTrades').textContent = data.engine?.config?.max_trades_per_hour ?? 10;
+            // Combined metrics
+            const combined = data.combined?.metrics?.combined || {};
+            updateMetric('totalPnl', combined.total_pnl, '$');
+            updateMetric('totalRoi', combined.roi, '', '%');
+            document.getElementById('totalWinRate').textContent = `${(combined.win_rate || 0).toFixed(0)}%`;
+            document.getElementById('totalTrades').textContent = combined.total_trades || 0;
+            document.getElementById('totalVolume').textContent = `$${(combined.total_volume || 0).toFixed(2)}`;
 
-            // Update market info
-            if (data.prices) {
-                document.getElementById('marketSlug').textContent = data.prices.market_slug || 'No market';
+            // Balance
+            document.getElementById('balance').textContent = `$${(data.balance || 0).toFixed(2)}`;
+            document.getElementById('invested').textContent = `$${(combined.total_invested || 0).toFixed(2)}`;
+            document.getElementById('totalValue').textContent = `$${((data.balance || 0) + (combined.total_invested || 0)).toFixed(2)}`;
 
-                const countdown = data.prices.countdown ?? 0;
-                const mins = Math.floor(countdown / 60);
-                const secs = countdown % 60;
-                document.getElementById('countdown').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+            // Config
+            document.getElementById('settingThreshold').textContent = (data.config?.threshold || 0.48).toFixed(2);
+            document.getElementById('settingOrderSize').textContent = `${data.config?.order_size || 5} shares`;
+            document.getElementById('settingMaxTrades').textContent = `${data.config?.max_trades_per_hour || 10} per asset`;
 
-                const threshold = data.engine?.config?.threshold ?? 0.48;
-                const upPrice = data.prices.up;
-                const downPrice = data.prices.down;
+            // Update main buttons
+            document.getElementById('startAllBtn').disabled = anyRunning;
+            document.getElementById('stopAllBtn').disabled = !anyRunning;
 
-                const upEl = document.getElementById('upPrice');
-                const downEl = document.getElementById('downPrice');
+            // Update per-asset
+            const threshold = data.config?.threshold || 0.48;
 
-                upEl.textContent = upPrice != null ? `$${upPrice.toFixed(2)}` : '$--';
-                downEl.textContent = downPrice != null ? `$${downPrice.toFixed(2)}` : '$--';
+            for (const asset of ['BTC', 'XRP']) {
+                const assetData = data.assets?.[asset] || {};
+                const assetLower = asset.toLowerCase();
+                const isRunning = assetData.is_running || false;
+                assetStates[asset] = isRunning;
 
-                // Highlight undervalued
-                upEl.className = upPrice && upPrice <= threshold ? 'price-value undervalued' : 'price-value';
-                downEl.className = downPrice && downPrice <= threshold ? 'price-value undervalued' : 'price-value';
+                // Status dot
+                const statusDot = document.getElementById(`${assetLower}StatusDot`);
+                statusDot.className = isRunning ? 'status-dot running' : 'status-dot stopped';
 
-                document.getElementById('threshold').textContent = threshold.toFixed(2);
-            } else {
-                document.getElementById('marketSlug').textContent = 'No market available';
-                document.getElementById('countdown').textContent = '--:--';
+                // Toggle button
+                const toggleBtn = document.getElementById(`${assetLower}ToggleBtn`);
+                toggleBtn.textContent = isRunning ? '■ Stop' : '▶ Start';
+                toggleBtn.className = isRunning ? 'btn-secondary' : 'btn-secondary';
+
+                // Market info
+                const prices = assetData.prices;
+                if (prices) {
+                    document.getElementById(`${assetLower}MarketSlug`).textContent = prices.market_slug || 'No market';
+                    const countdown = prices.countdown ?? 0;
+                    const mins = Math.floor(countdown / 60);
+                    const secs = countdown % 60;
+                    document.getElementById(`${assetLower}Countdown`).textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+                    const upPrice = prices.up;
+                    const downPrice = prices.down;
+                    const upEl = document.getElementById(`${assetLower}UpPrice`);
+                    const downEl = document.getElementById(`${assetLower}DownPrice`);
+
+                    upEl.textContent = upPrice != null ? `$${upPrice.toFixed(2)}` : '$--';
+                    downEl.textContent = downPrice != null ? `$${downPrice.toFixed(2)}` : '$--';
+
+                    upEl.className = upPrice && upPrice >= threshold ? 'price-value momentum' : 'price-value';
+                    downEl.className = downPrice && downPrice >= threshold ? 'price-value momentum' : 'price-value';
+                } else {
+                    document.getElementById(`${assetLower}MarketSlug`).textContent = 'No market available';
+                    document.getElementById(`${assetLower}Countdown`).textContent = '--:--';
+                }
+
+                // Asset metrics
+                const metrics = assetData.metrics || {};
+                updateMetric(`${assetLower}Pnl`, metrics.total_pnl, '$');
+                document.getElementById(`${assetLower}WinRate`).textContent = `${(metrics.win_rate || 0).toFixed(0)}%`;
+                document.getElementById(`${assetLower}AvgPrice`).textContent = `$${(metrics.avg_price || 0).toFixed(3)}`;
+                document.getElementById(`${assetLower}Trades`).textContent = metrics.total_trades || 0;
+                document.getElementById(`${assetLower}Volume`).textContent = `$${(metrics.total_volume || 0).toFixed(0)}`;
+
+                // Trades table
+                updateTradesTable(asset, assetData.trades || []);
             }
+        }
 
-            // Update metrics
-            const metrics = data.metrics || {};
-            const pnl = metrics.total_pnl ?? 0;
-            const pnlEl = document.getElementById('totalPnl');
-            pnlEl.textContent = `$${pnl.toFixed(2)}`;
-            pnlEl.className = pnl >= 0 ? 'stat-value value-positive' : 'stat-value value-negative';
+        function updateMetric(id, value, prefix = '', suffix = '') {
+            const el = document.getElementById(id);
+            const val = value ?? 0;
+            el.textContent = `${prefix}${val.toFixed(2)}${suffix}`;
+            el.className = val >= 0 ?
+                (id.includes('Pnl') || id.includes('Roi') ? 'metric-value value-positive' : 'metric-value value-neutral') :
+                'metric-value value-negative';
+            if (id.includes('asset-metric')) {
+                el.className = val >= 0 ? 'asset-metric-value value-positive' : 'asset-metric-value value-negative';
+            }
+        }
 
-            const roi = metrics.roi ?? 0;
-            const roiEl = document.getElementById('roi');
-            roiEl.textContent = `${roi.toFixed(1)}%`;
-            roiEl.className = roi >= 0 ? 'stat-value value-positive' : 'stat-value value-negative';
-
-            document.getElementById('winRate').textContent = `${(metrics.win_rate ?? 0).toFixed(0)}%`;
-            document.getElementById('totalTrades').textContent = metrics.total_trades ?? 0;
-
-            // Update portfolio
-            document.getElementById('balance').textContent = `$${(data.balance ?? 0).toFixed(2)}`;
-            document.getElementById('invested').textContent = `$${(metrics.total_invested ?? 0).toFixed(2)}`;
-
-            // Update settings display
-            document.getElementById('settingThreshold').textContent = (data.engine?.config?.threshold ?? 0.48).toFixed(2);
-            document.getElementById('settingOrderSize').textContent = `${data.engine?.config?.order_size ?? 5} shares`;
-            document.getElementById('settingMaxTrades').textContent = data.engine?.config?.max_trades_per_hour ?? 10;
-
-            // Update trades table
-            const tradesTable = document.getElementById('tradesTable');
-            const trades = data.trades || [];
+        function updateTradesTable(asset, trades) {
+            const assetLower = asset.toLowerCase();
+            const tableBody = document.getElementById(`${assetLower}TradesTable`);
+            const showMoreBtn = document.getElementById(`${assetLower}ShowMoreBtn`);
 
             if (trades.length === 0) {
-                tradesTable.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">No trades yet</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">No trades yet</td></tr>';
+                showMoreBtn.style.display = 'none';
+                return;
+            }
+
+            // Sort by entry_time descending (newest first)
+            trades.sort((a, b) => b.entry_time - a.entry_time);
+
+            const displayCount = showAllTrades[asset] ? trades.length : Math.min(8, trades.length);
+            const displayTrades = trades.slice(0, displayCount);
+
+            tableBody.innerHTML = displayTrades.map(t => {
+                const time = new Date(t.entry_time * 1000).toLocaleTimeString();
+                const resultClass = t.result === 'win' ? 'result-win' : (t.result === 'loss' ? 'result-loss' : 'result-pending');
+                const pnlStr = t.result === 'pending' ? 'Pending' : `$${t.pnl.toFixed(2)}`;
+                return `
+                    <tr>
+                        <td>${time}</td>
+                        <td>${t.outcome}</td>
+                        <td>$${t.entry_price.toFixed(2)}</td>
+                        <td>${t.filled_size}</td>
+                        <td class="${resultClass}">${t.result.toUpperCase()}</td>
+                        <td class="${resultClass}">${pnlStr}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Show more button
+            if (trades.length > 8) {
+                showMoreBtn.style.display = 'block';
+                showMoreBtn.textContent = showAllTrades[asset] ? `Show Less (8 of ${trades.length})` : `Show All (${trades.length} trades)`;
             } else {
-                tradesTable.innerHTML = trades.map(t => {
-                    const time = new Date(t.entry_time * 1000).toLocaleTimeString();
-                    const resultClass = t.result === 'win' ? 'result-win' : (t.result === 'loss' ? 'result-loss' : 'result-pending');
-                    const pnlStr = t.result === 'pending' ? 'Pending' : `$${t.pnl.toFixed(2)}`;
-
-                    return `
-                        <tr>
-                            <td>${time}</td>
-                            <td>${t.market_slug.split('-').slice(-1)[0]}</td>
-                            <td>${t.outcome}</td>
-                            <td>$${t.entry_price.toFixed(2)}</td>
-                            <td>${t.filled_size}</td>
-                            <td class="${resultClass}">${t.result.toUpperCase()}</td>
-                            <td class="${resultClass}">${pnlStr}</td>
-                        </tr>
-                    `;
-                }).join('');
+                showMoreBtn.style.display = 'none';
             }
+        }
 
-            // Update orders table
-            const ordersTable = document.getElementById('ordersTable');
-            const orders = (data.orders || []).filter(o => o.status === 'open');
+        function toggleShowAll(asset) {
+            showAllTrades[asset] = !showAllTrades[asset];
+        }
 
-            if (orders.length === 0) {
-                ordersTable.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">No open orders</td></tr>';
+        async function startAll() {
+            try {
+                await fetch('/api/start', { method: 'POST' });
+            } catch (error) {
+                console.error('Failed to start all:', error);
+            }
+        }
+
+        async function stopAll() {
+            try {
+                await fetch('/api/stop', { method: 'POST' });
+            } catch (error) {
+                console.error('Failed to stop all:', error);
+            }
+        }
+
+        async function startAsset(asset) {
+            try {
+                await fetch(`/api/start/${asset}`, { method: 'POST' });
+            } catch (error) {
+                console.error(`Failed to start ${asset}:`, error);
+            }
+        }
+
+        async function stopAsset(asset) {
+            try {
+                await fetch(`/api/stop/${asset}`, { method: 'POST' });
+            } catch (error) {
+                console.error(`Failed to stop ${asset}:`, error);
+            }
+        }
+
+        async function toggleAsset(asset) {
+            if (assetStates[asset]) {
+                await stopAsset(asset);
             } else {
-                ordersTable.innerHTML = orders.map(o => {
-                    const time = new Date(o.created_at * 1000).toLocaleTimeString();
-                    return `
-                        <tr>
-                            <td>${time}</td>
-                            <td>${o.market_slug.split('-').slice(-1)[0]}</td>
-                            <td>${o.outcome}</td>
-                            <td>$${o.price.toFixed(2)}</td>
-                            <td>${o.size}</td>
-                            <td>${o.status.toUpperCase()}</td>
-                        </tr>
-                    `;
-                }).join('');
+                await startAsset(asset);
             }
         }
 
-        async function startBot() {
-            try {
-                const response = await fetch('/api/start', { method: 'POST' });
-                const data = await response.json();
-                console.log('Start response:', data);
-            } catch (error) {
-                console.error('Failed to start bot:', error);
-            }
-        }
-
-        async function stopBot() {
-            try {
-                const response = await fetch('/api/stop', { method: 'POST' });
-                const data = await response.json();
-                console.log('Stop response:', data);
-            } catch (error) {
-                console.error('Failed to stop bot:', error);
-            }
-        }
-
-        function exportTrades(format) {
-            window.open(`/api/export/trades?format=${format}`, '_blank');
+        function exportTrades(asset, format) {
+            const assetParam = asset ? `?asset=${asset}&format=${format}` : `?format=${format}`;
+            window.open(`/api/export/trades${assetParam}`, '_blank');
         }
 
         function exportLogs() {
             window.open('/api/export/logs', '_blank');
         }
 
-        // Load portfolio links
         async function loadPortfolioLinks() {
             try {
                 const response = await fetch('/api/portfolio');
                 const data = await response.json();
-
                 if (data.portfolio_url) {
                     document.getElementById('portfolioLink').href = data.portfolio_url;
-                    document.getElementById('positionsLink').href = data.positions_url;
                 }
             } catch (error) {
                 console.error('Failed to load portfolio links:', error);

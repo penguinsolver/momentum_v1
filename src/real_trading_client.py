@@ -338,6 +338,10 @@ class RealTradingClient:
     @property
     def is_initialized(self) -> bool:
         return self._initialized
+        
+    @property
+    def signature_type(self) -> int:
+        return self._signature_type
 
 
 # Global instance
